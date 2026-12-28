@@ -279,7 +279,7 @@ body.pad-big { --pad-h: 144px; --steer-w: clamp(178px, 33vw, 320px); --pedal-w: 
 
 </style>
 <meta name="game-file" content="ganghwa-commute-3d-lite.html">
-<meta name="game-version" content="251f6e79e8fd4a13">
+<meta name="game-version" content="45f43be3e779162e">
 </head>
 <body>
   <div id="game-container"></div>
@@ -6826,6 +6826,7 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
 (() => {
   'use strict';
   const local = location.protocol === 'file:';
+  if (local && location.hash === '#offline') return;
   const file = document.querySelector('meta[name="game-file"]').content;
   if (local && !['ganghwa-commute-3d.html', 'ganghwa-commute-3d-lite.html'].includes(file)) return;
   if (!local && !/^https?:$/.test(location.protocol)) return;
