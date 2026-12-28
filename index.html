@@ -157,6 +157,7 @@ th,td,summary,output,select{padding:6px 10px}output{grid-template-columns:1fr 1f
 <meta property="og:image" content="https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/thumbnail.webp">
 <meta property="og:url" content="https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/">
 <meta name="description" content="강화대교와 초지대교를 건너 출퇴근하고 출장 미션에 도전하세요. PC 일반판과 모바일 Lite판을 브라우저에서 바로 실행할 수 있습니다.">
+<meta name="game-version" content="0003cd0c43127e4d">
 </head>
 <body id="top">
 <header class="top wrap">
@@ -170,7 +171,7 @@ th,td,summary,output,select{padding:6px 10px}output{grid-template-columns:1fr 1f
     <div class="tag">3D 운전 시뮬레이션</div>
     <h1>나는 오늘도<br>강화도로 출퇴근!</h1>
     <p>눈 밑은 벌써 퇴근했는데, 오늘은 출장까지!<br>첫 코스는 강화대교에서 고려궁지까지 4.7km.</p>
-    <div class="actions"><a href="ganghwa-commute-3d.html">PC 일반판 실행</a><a href="ganghwa-commute-3d-lite.html">Lite판 실행</a></div>
+    <div class="actions"><a href="ganghwa-commute-3d.html?v=0003cd0c43127e4d">PC 일반판 실행</a><a href="ganghwa-commute-3d-lite.html?v=0003cd0c43127e4d">Lite판 실행</a></div>
     <small>휴대폰과 태블릿에는 Lite판을 추천합니다.</small>
   </div>
 </div>
@@ -201,7 +202,10 @@ th,td,summary,output,select{padding:6px 10px}output{grid-template-columns:1fr 1f
   </div>
   <p class="note"><b>시간과 점수는 연습이 끝난 뒤부터 집계합니다.</b> 연습은 한 번 마치면 다음 주행부터 꺼집니다. 짧은 구간과 중간부터 이어 달리는 구간, 출장에서는 연습을 건너뜁니다.</p>
   <details><summary>휴대폰에서 어떻게 시작하나요?</summary>
-    <p>안드로이드는 Chrome, 아이폰과 아이패드는 Safari에서 이 페이지를 연 뒤 상단의 <b>Lite판 실행</b>을 누르세요. 화면을 가로로 돌리면 운전하기 편합니다. 매뉴얼로 돌아오려면 브라우저의 뒤로 가기를 누르세요.</p>
+    <p>안드로이드는 Chrome, 아이폰과 아이패드는 Safari에서 이 페이지를 연 뒤 상단의 <b>Lite판 실행</b>을 누르세요. 가로 화면으로 돌리면 운전하기 편합니다. 매뉴얼로 돌아오려면 브라우저의 뒤로 가기를 누르세요.</p>
+  </details>
+  <details><summary>새 버전은 어떻게 적용하나요?</summary>
+    <p>이 페이지와 게임이 열려 있으면 1분마다 새 버전을 확인합니다. 운전 중에는 그대로 달리세요. 로비로 돌아와 <b>업데이트</b>를 누르면 새 버전이 열립니다. <b>나중에</b>를 누르면 이 페이지를 다시 열 때까지 같은 버전 알림을 숨깁니다.</p>
   </details>
 </section>
 <section id="controls">
@@ -381,5 +385,81 @@ window.addEventListener('afterprint', () => {
   for (const item of folded) item.open = false;
 });
 </script>
+<style>
+#game-update[hidden]{display:none!important}
+#game-update{position:fixed;z-index:110;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 20px);padding:12px 14px;box-sizing:border-box;border:1px solid #52617d;border-radius:14px;box-shadow:0 4px 18px #10162d42;background:#10162d;color:#fff;font:15px/1.5 "Malgun Gothic",sans-serif;word-break:keep-all}
+#game-update p{margin:0 0 8px;color:white}
+#game-update button{border:0;min-height:44px;padding:8px 13px;border-radius:8px;background:#ffcf23;color:#10162d;cursor:pointer;font:inherit;font-weight:bold}
+#game-update button+button{margin-left:8px;background:#303d59;color:white}
+#game-update button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:768px) and (min-height:501px){
+  #lobby-screen~#game-update{top:calc(66px + env(safe-area-inset-top));bottom:auto}
+}
+@media print{#game-update{display:none!important}}
+</style>
+<aside id="game-update" aria-label="버전 안내" hidden>
+  <p role="status">새 버전이 나왔습니다.</p>
+  <button type="button" id="game-upgrade">업데이트</button><button type="button" id="game-later">나중에</button>
+</aside>
+<script>
+(() => {
+  'use strict';
+  if (!/^https?:$/.test(location.protocol)) return;
+  const current = document.querySelector('meta[name="game-version"]').content;
+  const banner = document.getElementById('game-update');
+  const lobby = document.getElementById('lobby-screen');
+  const loading = document.getElementById('loading');
+  let pending = '', dismissed = '', checking = false;
+
+  // 주행·일시정지·큰 지도·결과 화면에서는 업데이트를 보류한다.
+  function safe() {
+    return !lobby || (!lobby.classList.contains('hidden') && loading.classList.contains('hidden'));
+  }
+  function render() {
+    banner.hidden = !pending || pending === dismissed || !safe();
+  }
+  if (lobby) {
+    const observer = new MutationObserver(render);
+    for (const node of [lobby, loading]) observer.observe(node, {attributes:true, attributeFilter:['class']});
+  }
+
+  async function check() {
+    if (checking || document.hidden) return;
+    checking = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch('version.json?t=' + Date.now(), {
+        cache:'no-store', credentials:'omit', signal:controller.signal
+      });
+      if (!response.ok) return;
+      const {version} = await response.json();
+      if (typeof version !== 'string' || !/^[0-9a-f]{16}$/.test(version)) return;
+      pending = version === current ? '' : version;
+      render();
+    } catch {
+      // 연결이 끊겨도 현재 게임을 유지하고 다음 확인 주기에 재시도한다.
+    } finally {
+      clearTimeout(timer);
+      checking = false;
+    }
+  }
+
+  document.getElementById('game-later').onclick = () => {
+    dismissed = pending;
+    render();
+  };
+  document.getElementById('game-upgrade').onclick = () => {
+    if (!safe() || !pending || banner.hidden) return;
+    const url = new URL(location.href);
+    url.searchParams.set('v', pending);
+    location.replace(url.href);
+  };
+  window.addEventListener('pageshow', check);
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 60000);
+})();
+</script>
+
 </body>
 </html>

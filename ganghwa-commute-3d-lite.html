@@ -278,6 +278,7 @@ body.pad-big { --pad-h: 144px; --steer-w: clamp(178px, 33vw, 320px); --pedal-w: 
 }
 
 </style>
+<meta name="game-version" content="0003cd0c43127e4d">
 </head>
 <body>
   <div id="game-container"></div>
@@ -1229,7 +1230,7 @@ window.GC.TRIP_DATA={"area":{"x":-16000,"z":-18000,"cell":160,"w":425,"h":488,"d
     return (h >>> 0) / 4294967296;
   };
 
-  // 돌발 상황용 난수. 주행을 시작할 때마다 배치·행동·외형·자유 주행의 순번을 따로 초기화한다.
+  // 돌발 상황용 난수. 주행을 시작할 때마다 각 난수의 순번을 따로 초기화한다.
   GC.newSeed = () => Math.floor(Math.random() * 4294967296);
   GC.randomStream = function (seed, stream) {
     let index = 0;
@@ -3140,7 +3141,7 @@ window.GC.TRIP_DATA={"area":{"x":-16000,"z":-18000,"cell":160,"w":425,"h":488,"d
       }
       if (grassy && !lite) while (left > 0 && sow(i)) left--;
       for (const [k, t] of tiles) { const d = Math.hypot(Geo.x0 + (t.a + 0.5) * TILE - px, Geo.z0 + (t.b + 0.5) * TILE - pz); if (d > R_NEAR + TILE * 1.6) { if (town) town.drop('t' + k); group.remove(t.grp); forget(t.grp); Gfx.disposeTree(t.grp); tiles.delete(k); plans.delete(k); } }
-      if (!center && left === budget) loadedIndex = i; // 미완성 타일과 자유 주행은 매 프레임 확인
+      if (!center && left === budget) loadedIndex = i; // 미완성 타일은 매 프레임 확인
       return left === budget;
     }
 
@@ -6804,5 +6805,81 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
 })();
 
 </script>
+<style>
+#game-update[hidden]{display:none!important}
+#game-update{position:fixed;z-index:110;right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 20px);padding:12px 14px;box-sizing:border-box;border:1px solid #52617d;border-radius:14px;box-shadow:0 4px 18px #10162d42;background:#10162d;color:#fff;font:15px/1.5 "Malgun Gothic",sans-serif;word-break:keep-all}
+#game-update p{margin:0 0 8px;color:white}
+#game-update button{border:0;min-height:44px;padding:8px 13px;border-radius:8px;background:#ffcf23;color:#10162d;cursor:pointer;font:inherit;font-weight:bold}
+#game-update button+button{margin-left:8px;background:#303d59;color:white}
+#game-update button:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:768px) and (min-height:501px){
+  #lobby-screen~#game-update{top:calc(66px + env(safe-area-inset-top));bottom:auto}
+}
+@media print{#game-update{display:none!important}}
+</style>
+<aside id="game-update" aria-label="버전 안내" hidden>
+  <p role="status">새 버전이 나왔습니다.</p>
+  <button type="button" id="game-upgrade">업데이트</button><button type="button" id="game-later">나중에</button>
+</aside>
+<script>
+(() => {
+  'use strict';
+  if (!/^https?:$/.test(location.protocol)) return;
+  const current = document.querySelector('meta[name="game-version"]').content;
+  const banner = document.getElementById('game-update');
+  const lobby = document.getElementById('lobby-screen');
+  const loading = document.getElementById('loading');
+  let pending = '', dismissed = '', checking = false;
+
+  // 주행·일시정지·큰 지도·결과 화면에서는 업데이트를 보류한다.
+  function safe() {
+    return !lobby || (!lobby.classList.contains('hidden') && loading.classList.contains('hidden'));
+  }
+  function render() {
+    banner.hidden = !pending || pending === dismissed || !safe();
+  }
+  if (lobby) {
+    const observer = new MutationObserver(render);
+    for (const node of [lobby, loading]) observer.observe(node, {attributes:true, attributeFilter:['class']});
+  }
+
+  async function check() {
+    if (checking || document.hidden) return;
+    checking = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch('version.json?t=' + Date.now(), {
+        cache:'no-store', credentials:'omit', signal:controller.signal
+      });
+      if (!response.ok) return;
+      const {version} = await response.json();
+      if (typeof version !== 'string' || !/^[0-9a-f]{16}$/.test(version)) return;
+      pending = version === current ? '' : version;
+      render();
+    } catch {
+      // 연결이 끊겨도 현재 게임을 유지하고 다음 확인 주기에 재시도한다.
+    } finally {
+      clearTimeout(timer);
+      checking = false;
+    }
+  }
+
+  document.getElementById('game-later').onclick = () => {
+    dismissed = pending;
+    render();
+  };
+  document.getElementById('game-upgrade').onclick = () => {
+    if (!safe() || !pending || banner.hidden) return;
+    const url = new URL(location.href);
+    url.searchParams.set('v', pending);
+    location.replace(url.href);
+  };
+  window.addEventListener('pageshow', check);
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 60000);
+})();
+</script>
+
 </body>
 </html>
