@@ -6,6 +6,16 @@
 
 **[게임 시작과 매뉴얼](https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/)**　[PC 일반판](https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/ganghwa-commute-3d.html)　[모바일 Lite판](https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/ganghwa-commute-3d-lite.html)
 
+## Windows에서 자동 업데이트로 시작하기
+
+**[Windows 실행기 다운로드](https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/GanghwaLauncher.exe)**
+
+1. 쓰기 가능한 폴더에 EXE를 저장한 뒤 실행하세요. Windows용 .NET Framework 4.8이 필요합니다. GitHub 가입이나 CLI 설치는 필요 없습니다.
+2. **PC 일반판** 또는 **Lite판**을 고르세요. 새 실행기가 있으면 발행 서명과 파일을 확인한 뒤 자동 교체하고 선택한 판을 엽니다. 직전 실행기는 같은 폴더의 `.bak` 파일로 남습니다.
+3. 네트워크를 사용하지 않으려면 **인터넷 확인 없이 실행**을 선택하세요. 처음 실행할 때도 내장된 두 판을 쓸 수 있습니다.
+
+1.2.1 이하를 쓰던 분은 위 공개판을 한 번 받아 주세요. 자동 업데이트용 서명은 실행기에서 검증합니다. EXE에는 Windows Authenticode 서명이 없습니다.
+
 ## 첫 코스 고르기
 
 처음이라면 **일반 주행 → 강화대교 → 강화읍 중심**을 골라 보세요. 지도에서 강화대로를 선택하면 고려궁지까지 4.7km를 달립니다. 첫 1분 연습을 켜면 가속과 정지, 시점 전환을 익힌 뒤 채점이 시작됩니다.
