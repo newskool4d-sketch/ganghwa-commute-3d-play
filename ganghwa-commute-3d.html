@@ -278,7 +278,8 @@ body.pad-big { --pad-h: 144px; --steer-w: clamp(178px, 33vw, 320px); --pedal-w: 
 }
 
 </style>
-<meta name="game-version" content="9191196473443544">
+<meta name="game-file" content="ganghwa-commute-3d.html">
+<meta name="game-version" content="251f6e79e8fd4a13">
 </head>
 <body>
   <div id="game-container"></div>
@@ -6838,11 +6839,24 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
 <script>
 (() => {
   'use strict';
-  if (!/^https?:$/.test(location.protocol)) return;
+  const local = location.protocol === 'file:';
+  const file = document.querySelector('meta[name="game-file"]').content;
+  if (local && !['ganghwa-commute-3d.html', 'ganghwa-commute-3d-lite.html'].includes(file)) return;
+  if (!local && !/^https?:$/.test(location.protocol)) return;
+  const base = local ? 'https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/' : './';
+  const options = {cache:'no-store', credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'};
   const current = document.querySelector('meta[name="game-version"]').content;
   const banner = document.getElementById('game-update');
   const lobby = document.getElementById('lobby-screen');
   const loading = document.getElementById('loading');
+  const status = banner.querySelector('p');
+  const upgrade = document.getElementById('game-upgrade');
+  const later = document.getElementById('game-later');
+  if (local) {
+    status.textContent = '새 버전이 있습니다. 기존 파일은 유지됩니다.';
+    upgrade.textContent = '최신 HTML 다운로드';
+  }
+  let expected, download;
   let pending = '', dismissed = '', checking = false;
 
   // 주행·일시정지·큰 지도·결과 화면에서는 업데이트를 보류한다.
@@ -6850,6 +6864,7 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
     return !lobby || (!lobby.classList.contains('hidden') && loading.classList.contains('hidden'));
   }
   function render() {
+    if (!safe() && download) download.abort();
     banner.hidden = !pending || pending === dismissed || !safe();
   }
   if (lobby) {
@@ -6858,17 +6873,21 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
   }
 
   async function check() {
-    if (checking || document.hidden) return;
+    if (checking || document.hidden || download) return;
     checking = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await fetch('version.json?t=' + Date.now(), {
-        cache:'no-store', credentials:'omit', signal:controller.signal
-      });
+      const response = await fetch(base + 'version.json?t=' + Date.now(), {...options, signal:controller.signal});
       if (!response.ok) return;
-      const {version} = await response.json();
+      const {version, games} = await response.json();
       if (typeof version !== 'string' || !/^[0-9a-f]{16}$/.test(version)) return;
+      if (local) {
+        const entry = games && games[file];
+        if (!entry || !/^[0-9a-f]{64}$/.test(entry.sha256) || !Number.isSafeInteger(entry.size)
+            || entry.size < 1 || entry.size > 50000000) return;
+        expected = entry;
+      }
       pending = version === current ? '' : version;
       render();
     } catch {
@@ -6879,12 +6898,44 @@ window.GC=window.GC||{};window.GC.VIEWS={"list":[{"id":"ganghwa","name":"강화�
     }
   }
 
-  document.getElementById('game-later').onclick = () => {
+  async function saveCopy() {
+    if (download || checking) return;
+    download = new AbortController();
+    const timer = setTimeout(() => download.abort(), 90000);
+    upgrade.disabled = later.disabled = true;
+    status.textContent = '최신 파일을 받아 확인하고 있습니다.';
+    try {
+      const response = await fetch(base + file + '?v=' + pending, {...options, signal:download.signal});
+      if (!response.ok) throw Error();
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength !== expected.size) throw Error();
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (Array.from(hash, n => n.toString(16).padStart(2,'0')).join('') !== expected.sha256) throw Error();
+      if (!safe() || download.signal.aborted) throw Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([bytes], {type:'text/html'}));
+      link.download = file;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      status.textContent = '다운로드 목록에서 새 HTML 파일을 열어 주세요.';
+      later.textContent = '닫기';
+    } catch {
+      status.textContent = '다운로드를 완료하지 못했습니다. 다시 시도해 주세요.';
+    } finally {
+      clearTimeout(timer);
+      download = null;
+      upgrade.disabled = later.disabled = false;
+    }
+  }
+  later.onclick = () => {
     dismissed = pending;
     render();
   };
-  document.getElementById('game-upgrade').onclick = () => {
+  upgrade.onclick = () => {
     if (!safe() || !pending || banner.hidden) return;
+    if (local) return saveCopy();
     const url = new URL(location.href);
     url.searchParams.set('v', pending);
     location.replace(url.href);
