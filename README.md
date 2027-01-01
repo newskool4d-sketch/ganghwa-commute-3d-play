@@ -62,4 +62,4 @@ Lite판을 가로로 열어 왼손으로 핸들을 밀고 오른손으로 가속
 - [매뉴얼](https://newskool4d-sketch.github.io/ganghwa-commute-3d-play/)에서 **게임을 컴퓨터에 저장하거나 업데이트하려면?**을 열어 HTML을 받으세요. 내려받은 게임은 인터넷 없이도 실행됩니다.
 - 저장한 HTML에서 **최신 HTML 다운로드**를 누르면 새 파일을 받습니다. 브라우저의 다운로드 목록에서 열어 주세요.
 
-게임 속 거리와 교통 규칙은 시뮬레이션용입니다. 지도는 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), 국토교통부 표준노드링크, 공공데이터포털 전국 표준데이터, Terrain Tiles를 사용합니다. Contains modified Copernicus Sentinel data [2025, 2026].
+게임 속 건물과 거리 풍경은 실제 강화도의 모습과 다릅니다. 게임 속 거리와 교통 규칙은 시뮬레이션용입니다. 지도는 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), 국토교통부 표준노드링크, 공공데이터포털 전국 표준데이터, Terrain Tiles를 사용합니다. Contains modified Copernicus Sentinel data [2025, 2026].
